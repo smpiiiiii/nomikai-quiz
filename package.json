@@ -1,0 +1,12 @@
+{
+  "name": "nomikai-quiz",
+  "version": "1.0.0",
+  "description": "飲み会クイズバトル - リアルタイム対戦クイズアプリ",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

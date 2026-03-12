@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🍺 飲み会クイズバトル</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box }
+        body { font-family: 'Noto Sans JP', sans-serif; background: #0a0a1a; color: #fff; min-height: 100vh; min-height: 100dvh; overflow-x: hidden }
+
+        /* 背景エフェクト */
+        body::before { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 20% 50%, rgba(120, 0, 255, 0.15) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(255, 0, 100, 0.1) 0%, transparent 50%), radial-gradient(ellipse at 50% 80%, rgba(0, 200, 255, 0.1) 0%, transparent 50%); z-index: -1; pointer-events: none }
+
+        .screen { display: none; min-height: 100vh; min-height: 100dvh; padding: 20px; max-width: 420px; margin: 0 auto }
+        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center }
+
+        h1 { font-size: 28px; font-weight: 900; text-align: center; margin-bottom: 8px }
+        h2 { font-size: 20px; font-weight: 900; text-align: center; margin-bottom: 16px }
+        .sub { font-size: 13px; opacity: .6; text-align: center; margin-bottom: 24px }
+
+        /* 入力 */
+        .input-group { width: 100%; margin-bottom: 12px }
+        label { font-size: 12px; font-weight: 700; color: rgba(255,255,255,.5); display: block; margin-bottom: 4px }
+        input { width: 100%; border: 2px solid rgba(255,255,255,.15); border-radius: 14px; padding: 14px 16px; font-size: 16px; font-family: inherit; outline: none; background: rgba(255,255,255,.08); color: #fff; text-align: center }
+        input:focus { border-color: #a855f7 }
+        input::placeholder { color: rgba(255,255,255,.3) }
+
+        /* ボタン */
+        .btn { display: block; width: 100%; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 900; cursor: pointer; font-family: inherit; color: #fff; margin-top: 8px; text-align: center; transition: transform .1s, opacity .1s }
+        .btn:active { transform: scale(.96); opacity: .8 }
+        .btn-purple { background: linear-gradient(135deg, #a855f7, #7c3aed) }
+        .btn-pink { background: linear-gradient(135deg, #ec4899, #be185d) }
+        .btn-green { background: linear-gradient(135deg, #22c55e, #16a34a) }
+        .btn-orange { background: linear-gradient(135deg, #f97316, #ea580c) }
+        .btn-gray { background: rgba(255,255,255,.1); font-size: 13px; padding: 12px }
+        .btn-sm { font-size: 13px; padding: 10px; max-width: 200px; margin: 4px auto }
+
+        /* カード */
+        .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 20px; width: 100%; margin-bottom: 12px; backdrop-filter: blur(10px) }
+
+        /* ルームID表示 */
+        .room-id { font-size: 48px; font-weight: 900; letter-spacing: 12px; text-align: center; color: #a855f7; text-shadow: 0 0 30px rgba(168, 85, 247, 0.5); margin: 16px 0 }
+
+        /* メンバーリスト */
+        .member { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(255,255,255,.05); border-radius: 12px; margin-bottom: 6px }
+        .member.host { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3) }
+        .member .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; flex-shrink: 0 }
+        .member .mname { flex: 1; font-weight: 700; font-size: 14px }
+        .member .score { font-size: 13px; color: #fbbf24; font-weight: 900 }
+        .member .host-badge { font-size: 10px; background: #a855f7; padding: 2px 8px; border-radius: 8px }
+
+        /* 質問表示 */
+        .question-card { background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.2)); border: 2px solid rgba(168, 85, 247, 0.4); border-radius: 20px; padding: 24px; text-align: center; margin: 16px 0; width: 100% }
+        .question-text { font-size: 22px; font-weight: 900; line-height: 1.5 }
+        .question-num { font-size: 12px; color: #a855f7; margin-bottom: 8px }
+
+        /* 投票ボタン */
+        .vote-btn { display: block; width: 100%; padding: 16px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.15); border-radius: 14px; color: #fff; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; margin-bottom: 8px; transition: all .2s; text-align: left }
+        .vote-btn:hover { background: rgba(168, 85, 247, 0.2); border-color: #a855f7 }
+        .vote-btn:active { transform: scale(.97) }
+        .vote-btn.voted { background: rgba(168, 85, 247, 0.3); border-color: #a855f7; pointer-events: none }
+        .vote-btn.disabled { opacity: .4; pointer-events: none }
+
+        /* 投票結果 */
+        .result-item { margin-bottom: 12px }
+        .result-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between }
+        .result-bar-bg { height: 24px; background: rgba(255,255,255,.1); border-radius: 12px; overflow: hidden; position: relative }
+        .result-bar { height: 100%; border-radius: 12px; transition: width 1s ease-out; display: flex; align-items: center; padding-left: 10px; font-size: 11px; font-weight: 700 }
+        .result-bar.winner { background: linear-gradient(90deg, #a855f7, #ec4899) }
+        .result-bar.normal { background: rgba(255,255,255,.15) }
+
+        /* ルーレット */
+        .roulette-target { font-size: 36px; font-weight: 900; text-align: center; margin: 20px 0; color: #ec4899; text-shadow: 0 0 40px rgba(236, 72, 153, 0.6) }
+        .roulette-punishment { font-size: 24px; font-weight: 900; text-align: center; color: #fbbf24; margin: 12px 0 }
+
+        /* 待機表示 */
+        .waiting { text-align: center; padding: 24px; color: rgba(255,255,255,.5); font-size: 14px }
+        .waiting .dots::after { content: ''; animation: dots 1.5s infinite }
+        @keyframes dots { 0%, 20% { content: '.' } 40% { content: '..' } 60%, 100% { content: '...' } }
+
+        /* スコアボード */
+        .scoreboard { width: 100%; margin-top: 12px }
+        .sb-row { display: flex; align-items: center; padding: 8px 12px; background: rgba(255,255,255,.05); border-radius: 10px; margin-bottom: 4px }
+        .sb-row.first { background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.1)); border: 1px solid rgba(251, 191, 36, 0.3) }
+        .sb-rank { width: 28px; font-weight: 900; color: #fbbf24; font-size: 14px }
+        .sb-name { flex: 1; font-weight: 700; font-size: 14px }
+        .sb-score { font-weight: 900; color: #a855f7; font-size: 16px }
+
+        /* アニメーション */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.05) } }
+        @keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+        .animate-in { animation: fadeIn .5s ease-out }
+        .animate-pulse { animation: pulse 2s infinite }
+        .animate-shake { animation: shake .3s }
+
+        /* トースト */
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(239, 68, 68, 0.9); color: #fff; padding: 10px 20px; border-radius: 12px; font-size: 13px; font-weight: 700; z-index: 100; backdrop-filter: blur(10px); display: none }
+        .toast.show { display: block; animation: fadeIn .3s }
+
+        /* 投票済みカウンター */
+        .vote-counter { text-align: center; font-size: 13px; color: rgba(255,255,255,.5); margin: 8px 0 }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ===== ホーム画面 ===== -->
+<div id="homeScreen" class="screen active">
+    <div style="font-size:60px;margin-bottom:12px">🍺</div>
+    <h1>飲み会クイズバトル</h1>
+    <div class="sub">みんなでワイワイ盛り上がろう！</div>
+    <div class="card">
+        <div class="input-group">
+            <label>あなたの名前</label>
+            <input type="text" id="nameInput" placeholder="ニックネーム" maxlength="10">
+        </div>
+        <button class="btn btn-purple" id="createBtn">🎉 ルームを作る</button>
+        <div style="text-align:center;font-size:12px;color:rgba(255,255,255,.3);margin:12px 0">または</div>
+        <div class="input-group">
+            <label>ルームID（4桁）</label>
+            <input type="text" id="roomIdInput" placeholder="1234" maxlength="4" inputmode="numeric">
+        </div>
+        <button class="btn btn-pink" id="joinBtn">🚀 ルームに参加</button>
+    </div>
+</div>
+
+<!-- ===== ロビー画面 ===== -->
+<div id="lobbyScreen" class="screen">
+    <div style="font-size:40px;margin-bottom:8px">🎊</div>
+    <h2>ルーム</h2>
+    <div class="room-id" id="lobbyRoomId">----</div>
+    <div class="sub">このIDを友達に共有しよう！</div>
+    <div class="card">
+        <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);margin-bottom:8px">参加者</div>
+        <div id="lobbyMembers"></div>
+    </div>
+    <div id="hostControls" style="width:100%">
+        <button class="btn btn-purple" id="startVoteBtn">🗳️ 投票クイズ スタート！</button>
+        <button class="btn btn-orange" id="startRouletteBtn">🎰 罰ゲームルーレット</button>
+    </div>
+    <div id="guestWait" class="waiting" style="display:none">ホストがゲームを開始するのを待っています<span class="dots"></span></div>
+</div>
+
+<!-- ===== 投票画面 ===== -->
+<div id="voteScreen" class="screen">
+    <div class="question-card animate-in" id="questionCard">
+        <div class="question-num" id="questionNum">第1問</div>
+        <div class="question-text" id="questionText"></div>
+    </div>
+    <div class="vote-counter" id="voteCounter">投票: 0/0</div>
+    <div id="voteButtons" style="width:100%"></div>
+</div>
+
+<!-- ===== 投票結果画面 ===== -->
+<div id="voteResultScreen" class="screen">
+    <h2>📊 結果発表！</h2>
+    <div class="card" id="resultQuestion" style="text-align:center;font-size:14px;font-weight:700;color:#a855f7;margin-bottom:8px"></div>
+    <div class="card" id="resultBars"></div>
+    <div class="card">
+        <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,.5);margin-bottom:8px">🏆 スコアボード</div>
+        <div id="scoreboard" class="scoreboard"></div>
+    </div>
+    <div id="resultHostControls" style="width:100%">
+        <button class="btn btn-purple" id="nextQuestionBtn">➡️ 次の問題</button>
+        <button class="btn btn-orange" id="rouletteFromResultBtn" style="margin-top:4px">🎰 罰ゲームルーレット</button>
+        <button class="btn btn-gray" id="backToLobbyBtn">🔙 ロビーに戻る</button>
+    </div>
+    <div id="resultGuestWait" class="waiting" style="display:none">ホストが次の操作を選んでいます<span class="dots"></span></div>
+</div>
+
+<!-- ===== ルーレット画面 ===== -->
+<div id="rouletteScreen" class="screen">
+    <div style="font-size:60px;margin-bottom:12px">🎰</div>
+    <h2>罰ゲームルーレット！</h2>
+    <div class="card" style="text-align:center">
+        <div style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:8px">ターゲット</div>
+        <div class="roulette-target animate-pulse" id="rouletteTarget">???</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.5);margin:12px 0 8px">罰ゲーム</div>
+        <div class="roulette-punishment" id="roulettePunishment">???</div>
+    </div>
+    <div id="rouletteHostControls" style="width:100%">
+        <button class="btn btn-orange" id="spinAgainBtn">🎰 もう一回！</button>
+        <button class="btn btn-purple" id="backToVoteBtn">🗳️ クイズに戻る</button>
+        <button class="btn btn-gray" id="rouletteBackBtn">🔙 ロビーに戻る</button>
+    </div>
+    <div id="rouletteGuestWait" class="waiting" style="display:none">ホストが操作中<span class="dots"></span></div>
+</div>
+
+<script>
+(function() {
+    // ===== WebSocket接続 =====
+    var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    var ws;
+    var myId = null;
+    var currentRoom = null;
+
+    function connect() {
+        ws = new WebSocket(protocol + '//' + location.host);
+        ws.onopen = function() { console.log('接続OK'); };
+        ws.onmessage = function(e) {
+            var msg = JSON.parse(e.data);
+            handleMessage(msg);
+        };
+        ws.onclose = function() {
+            console.log('切断。3秒後に再接続...');
+            setTimeout(connect, 3000);
+        };
+    }
+    connect();
+
+    function sendMsg(obj) {
+        if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+    }
+
+    // ===== メッセージ処理 =====
+    function handleMessage(msg) {
+        switch (msg.type) {
+            case 'created':
+            case 'joined':
+                break;
+            case 'room_update':
+                currentRoom = msg.room;
+                myId = msg.room.myId;
+                renderRoom(msg.room);
+                break;
+            case 'error':
+                showToast(msg.message);
+                break;
+        }
+    }
+
+    // ===== 画面切り替え =====
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+        document.getElementById(id).classList.add('active');
+    }
+
+    // ===== トースト =====
+    function showToast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast show';
+        setTimeout(function() { t.className = 'toast'; }, 3000);
+    }
+
+    // ===== ルーム描画 =====
+    function renderRoom(room) {
+        var isHost = room.host === myId;
+
+        switch (room.state) {
+            case 'lobby':
+                showScreen('lobbyScreen');
+                renderLobby(room, isHost);
+                break;
+            case 'voting':
+                showScreen('voteScreen');
+                renderVoting(room);
+                break;
+            case 'vote_results':
+                showScreen('voteResultScreen');
+                renderVoteResults(room, isHost);
+                break;
+            case 'roulette_result':
+                showScreen('rouletteScreen');
+                renderRoulette(room, isHost);
+                break;
+        }
+    }
+
+    // ===== ロビー画面 =====
+    function renderLobby(room, isHost) {
+        document.getElementById('lobbyRoomId').textContent = room.id;
+        var list = document.getElementById('lobbyMembers');
+        list.innerHTML = '';
+        room.players.forEach(function(p) {
+            var div = document.createElement('div');
+            div.className = 'member' + (p.isHost ? ' host' : '');
+            var av = document.createElement('div');
+            av.className = 'avatar';
+            av.textContent = p.name.charAt(0);
+            var nm = document.createElement('div');
+            nm.className = 'mname';
+            nm.textContent = p.name;
+            div.appendChild(av);
+            div.appendChild(nm);
+            if (p.isHost) {
+                var badge = document.createElement('span');
+                badge.className = 'host-badge';
+                badge.textContent = 'ホスト';
+                div.appendChild(badge);
+            }
+            if (p.score > 0) {
+                var sc = document.createElement('span');
+                sc.className = 'score';
+                sc.textContent = p.score + 'pt';
+                div.appendChild(sc);
+            }
+            list.appendChild(div);
+        });
+        document.getElementById('hostControls').style.display = isHost ? 'block' : 'none';
+        document.getElementById('guestWait').style.display = isHost ? 'none' : 'block';
+    }
+
+    // ===== 投票画面 =====
+    function renderVoting(room) {
+        document.getElementById('questionNum').textContent = '第' + (room.questionIndex + 1) + '問';
+        document.getElementById('questionText').textContent = room.currentQuestion;
+        document.getElementById('voteCounter').textContent = '投票: ' + room.voteCount + '/' + room.totalPlayers;
+        var btns = document.getElementById('voteButtons');
+        btns.innerHTML = '';
+        room.players.forEach(function(p) {
+            var btn = document.createElement('button');
+            btn.className = 'vote-btn' + (room.myVoted ? ' disabled' : '');
+            btn.textContent = '👤 ' + p.name;
+            if (!room.myVoted) {
+                btn.addEventListener('click', function() {
+                    sendMsg({ type: 'vote', target: p.name });
+                    document.querySelectorAll('.vote-btn').forEach(function(b) { b.classList.add('disabled'); });
+                    btn.classList.add('voted');
+                    btn.textContent = '✅ ' + p.name;
+                });
+            }
+            btns.appendChild(btn);
+        });
+    }
+
+    // ===== 投票結果 =====
+    function renderVoteResults(room, isHost) {
+        document.getElementById('resultQuestion').textContent = room.currentQuestion;
+        var bars = document.getElementById('resultBars');
+        bars.innerHTML = '';
+        var results = room.voteResults;
+        var maxVotes = results.maxVotes;
+        // 得票数順にソート
+        var sorted = Object.keys(results.counts).sort(function(a, b) { return results.counts[b] - results.counts[a]; });
+        sorted.forEach(function(name) {
+            var count = results.counts[name];
+            var isWinner = results.winners.includes(name);
+            var item = document.createElement('div');
+            item.className = 'result-item animate-in';
+            var nameRow = document.createElement('div');
+            nameRow.className = 'result-name';
+            nameRow.innerHTML = '<span>' + (isWinner ? '👑 ' : '') + name + '</span><span>' + count + '票</span>';
+            var barBg = document.createElement('div');
+            barBg.className = 'result-bar-bg';
+            var bar = document.createElement('div');
+            bar.className = 'result-bar ' + (isWinner ? 'winner' : 'normal');
+            var pct = maxVotes > 0 ? (count / room.totalPlayers * 100) : 0;
+            bar.style.width = '0%';
+            setTimeout(function() { bar.style.width = Math.max(pct, 5) + '%'; }, 100);
+            barBg.appendChild(bar);
+            item.appendChild(nameRow);
+            item.appendChild(barBg);
+            bars.appendChild(item);
+        });
+
+        // スコアボード
+        var sb = document.getElementById('scoreboard');
+        sb.innerHTML = '';
+        var ranked = room.players.slice().sort(function(a, b) { return b.score - a.score; });
+        ranked.forEach(function(p, i) {
+            var row = document.createElement('div');
+            row.className = 'sb-row' + (i === 0 ? ' first' : '');
+            var medals = ['🥇', '🥈', '🥉'];
+            row.innerHTML = '<span class="sb-rank">' + (medals[i] || (i + 1)) + '</span><span class="sb-name">' + p.name + '</span><span class="sb-score">' + p.score + 'pt</span>';
+            sb.appendChild(row);
+        });
+
+        document.getElementById('resultHostControls').style.display = isHost ? 'block' : 'none';
+        document.getElementById('resultGuestWait').style.display = isHost ? 'none' : 'block';
+    }
+
+    // ===== ルーレット =====
+    function renderRoulette(room, isHost) {
+        document.getElementById('rouletteTarget').textContent = room.rouletteResult.player;
+        document.getElementById('roulettePunishment').textContent = room.rouletteResult.punishment;
+        document.getElementById('rouletteHostControls').style.display = isHost ? 'block' : 'none';
+        document.getElementById('rouletteGuestWait').style.display = isHost ? 'none' : 'block';
+    }
+
+    // ===== イベントハンドラ =====
+    document.getElementById('createBtn').addEventListener('click', function() {
+        var name = document.getElementById('nameInput').value.trim();
+        if (!name) { showToast('名前を入力してね！'); return; }
+        sendMsg({ type: 'create', name: name });
+    });
+
+    document.getElementById('joinBtn').addEventListener('click', function() {
+        var name = document.getElementById('nameInput').value.trim();
+        var roomId = document.getElementById('roomIdInput').value.trim();
+        if (!name) { showToast('名前を入力してね！'); return; }
+        if (!roomId) { showToast('ルームIDを入力してね！'); return; }
+        sendMsg({ type: 'join', name: name, roomId: roomId });
+    });
+
+    document.getElementById('startVoteBtn').addEventListener('click', function() {
+        sendMsg({ type: 'start', mode: 'vote' });
+    });
+
+    document.getElementById('startRouletteBtn').addEventListener('click', function() {
+        sendMsg({ type: 'roulette' });
+    });
+
+    document.getElementById('nextQuestionBtn').addEventListener('click', function() {
+        sendMsg({ type: 'next' });
+    });
+
+    document.getElementById('rouletteFromResultBtn').addEventListener('click', function() {
+        sendMsg({ type: 'roulette' });
+    });
+
+    document.getElementById('backToLobbyBtn').addEventListener('click', function() {
+        sendMsg({ type: 'back_to_lobby' });
+    });
+
+    document.getElementById('spinAgainBtn').addEventListener('click', function() {
+        sendMsg({ type: 'roulette' });
+    });
+
+    document.getElementById('backToVoteBtn').addEventListener('click', function() {
+        sendMsg({ type: 'start', mode: 'vote' });
+    });
+
+    document.getElementById('rouletteBackBtn').addEventListener('click', function() {
+        sendMsg({ type: 'back_to_lobby' });
+    });
+
+    // Enterキーでも操作可能
+    document.getElementById('nameInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') document.getElementById('createBtn').click();
+    });
+    document.getElementById('roomIdInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') document.getElementById('joinBtn').click();
+    });
+})();
+</script>
+</body>
+</html>
